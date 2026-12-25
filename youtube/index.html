@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IUn+yGhNC0xaFZ9wFQO68USuLoJyxDFpL/8obv4dsNM='; style-src 'sha256-GrhBqir2VE9k+464ls2Qf67SQDhjBmHDCOXfVVju8B4='; worker-src 'self'; form-action 'self' https://accounts.google.com; base-uri 'none'">
+<title>Way back to a private dashboard</title>
+<style>
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #14101c; color: #f6efe4; font: 18px/1.55 system-ui, sans-serif; }
+main { max-width: 34em; padding: 24px; }
+h1 { font-size: 1.5em; line-height: 1.25; }
+p { color: #cfc6d8; }
+</style>
+</head>
+<body>
+<main>
+<h1>This page only shows the way back</h1>
+<p>It belongs to one person's private tool. A sign-in at Google passes through here to that person's own dashboard, which nobody else can open. If you came here by chance, there is nothing to do for you.</p>
+<p>It counts nobody and loads nothing from other websites. A sign-in leaves a random number in the browser until it is finished, and this page's small helper, which knows nothing about anybody. GitHub hosts this page and, like every host, sees the internet addresses of its visitors.</p>
+</main>
+<form method="post" hidden></form>
+<script>
+'use strict';
+(async () => {
+  const start = new URLSearchParams(location.hash.slice(1)), form = document.forms[0], show = (title, text) => { document.querySelector('h1').textContent = title; document.querySelector('p').textContent = text; };
+  history.replaceState(null, '', location.pathname);
+  if (top !== self) return;
+  if (start.has('again')) return show('This sign-in is no longer valid', 'Nothing has happened. Please go back to your dashboard and open the sign-in there once more.');
+  if (!start.has('lock')) return;          // a visitor
+  show('One moment', 'On to Google.');
+  try {          // the helper catches Google's answer inside this browser. Without it nothing begins
+    await crypto.subtle.generateKey({ name: 'X25519' }, false, ['deriveBits']); await navigator.serviceWorker.register('helper.js');
+    await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => { setTimeout(no, 9000); })]);
+  } catch { return show('This browser cannot do it safely', 'Nothing has happened. Please open your dashboard in Safari, in a normal tab, and start there once more.'); }
+  for (const name of ['client', 'challenge', 'state', 'lock']) { const field = document.createElement('input'); field.name = name; field.value = start.get(name) ?? ''; form.append(field); }
+  form.submit();
+})();
+</script>
+</body>
+</html>
